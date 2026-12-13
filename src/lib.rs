@@ -192,6 +192,7 @@ pub use platform::{
     SupportedInputConfigs, SupportedOutputConfigs, ALL_HOSTS,
 };
 pub use sample_format::{FromSample, Sample, SampleFormat, SizedSample, I24, U24};
+pub use stream_metadata::{ApplicationInfo, StreamMetadata, StreamRole};
 #[cfg(all(
     target_arch = "wasm32",
     target_os = "unknown",
@@ -204,6 +205,7 @@ mod error;
 mod host;
 pub mod platform;
 mod sample_format;
+mod stream_metadata;
 mod timestamp;
 pub mod traits;
 
