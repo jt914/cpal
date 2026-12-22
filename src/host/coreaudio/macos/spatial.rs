@@ -61,7 +61,8 @@ use crate::{
 const MARGIN: Duration = Duration::from_millis(50);
 /// The most audio the queue grows to after underruns.
 const LONGEST_LEAD: Duration = Duration::from_secs(1);
-/// How long the renderer may refuse audio beyond the lead before the stream reports it broken.
+/// How long the renderer may refuse audio beyond what is queued ahead of the clock before the
+/// stream reports it broken.
 const STALL: Duration = Duration::from_secs(2);
 /// The buffer a stream with `BufferSize::Default` fills when the device does not report its own.
 const DEFAULT_FRAMES: usize = 512;
@@ -432,7 +433,7 @@ impl Renderer {
         if timeline.next < now {
             let _ = try_emit_error(&feed.error_callback, ErrorKind::Xrun.into());
             let longest = (LONGEST_LEAD.as_secs_f64() * feed.rate as f64) as i64;
-            lead = (lead + lead / 2).min(longest);
+            lead = (lead + lead / 2).min(longest.max(lead));
             feed.lead.fetch_max(lead, Ordering::Relaxed);
             // A buffer that starts at the clock is already late, so leave one buffer of silence.
             timeline.next = now + feed.frames as i64;
@@ -442,7 +443,8 @@ impl Renderer {
             timeline.next += feed.frames as i64;
             timeline.fed = Instant::now();
         }
-        if timeline.fed.elapsed() > STALL + frames_to_duration(lead as FrameCount, feed.rate) {
+        let ahead = (timeline.next - now).max(lead);
+        if timeline.fed.elapsed() > STALL + frames_to_duration(ahead as FrameCount, feed.rate) {
             return Err(Error::with_message(
                 ErrorKind::StreamInvalidated,
                 "spatial renderer stopped taking audio",
